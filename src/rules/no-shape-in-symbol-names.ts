@@ -7,6 +7,11 @@ function containsForbiddenSymbolName(name: string): boolean {
   return name.toLowerCase().includes(FORBIDDEN_SYMBOL_NAME);
 }
 
+function isStaticMemberProperty(node: ESTree.Node): boolean {
+  const parent = node.parent;
+  return parent?.type === "MemberExpression" && parent.property === node && !parent.computed;
+}
+
 /** Ban the case-insensitive substring "shape" in every JavaScript and TypeScript symbol name. */
 export const noForbiddenTermInSymbolNamesRule = defineRule({
   meta: {
@@ -22,6 +27,7 @@ export const noForbiddenTermInSymbolNamesRule = defineRule({
   },
   createOnce(context) {
     const reportForbiddenSymbolName = (node: ESTree.Node & { name: string }) => {
+      if (isStaticMemberProperty(node)) return;
       if (!containsForbiddenSymbolName(node.name)) return;
       context.report({
         node,
